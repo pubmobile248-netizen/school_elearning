@@ -16,7 +16,7 @@ export async function listStudents(req, res) {
       LEFT JOIN classes c ON u.class_id = c.id
     `;
     if (classId) {
-      sql += " WHERE u.class_id = ?";
+      sql += " WHERE u.class_id = $1";
       params.push(Number(classId));
     }
     sql += " ORDER BY u.name ASC, s.id ASC";
@@ -52,7 +52,7 @@ export async function createOrUpdateStudent(req, res) {
 
     // ensure user exists
     const [users] = await pool.query(
-      "SELECT id, class_id FROM users WHERE id = ? LIMIT 1",
+      "SELECT id, class_id FROM users WHERE id = $1 LIMIT 1",
       [userId]
     );
     const user = users[0];
@@ -61,13 +61,13 @@ export async function createOrUpdateStudent(req, res) {
     }
 
     const [existing] = await pool.query(
-      "SELECT id FROM students WHERE user_id = ? LIMIT 1",
+      "SELECT id FROM students WHERE user_id = $1 LIMIT 1",
       [userId]
     );
 
     if (studentNumber) {
       const [dup] = await pool.query(
-        "SELECT id FROM students WHERE student_number = ? AND user_id <> ? LIMIT 1",
+        "SELECT id FROM students WHERE student_number = $1 AND user_id <> $2 LIMIT 1",
         [studentNumber, userId]
       );
       if (dup[0]) {
@@ -95,9 +95,9 @@ export async function createOrUpdateStudent(req, res) {
       const id = existing[0].id;
       await pool.query(
         `UPDATE students
-         SET full_name = ?, nick_name = ?, student_number = ?, birth_place = ?, birth_date = ?,
-             gender = ?, religion = ?, child_order = ?, parent_name = ?, parent_address = ?, parent_phone = ?
-         WHERE id = ?`,
+         SET full_name = $1, nick_name = $2, student_number = $3, birth_place = $4, birth_date = $5,
+             gender = $6, religion = $7, child_order = $8, parent_name = $9, parent_address = $10, parent_phone = $11
+         WHERE id = $12`,
         [
           data.full_name,
           data.nick_name,
@@ -114,7 +114,7 @@ export async function createOrUpdateStudent(req, res) {
         ]
       );
       if (classId !== undefined) {
-        await pool.query("UPDATE users SET class_id = ? WHERE id = ?", [
+        await pool.query("UPDATE users SET class_id = $1 WHERE id = $2", [
           classId ? Number(classId) : null,
           userId
         ]);
@@ -126,7 +126,7 @@ export async function createOrUpdateStudent(req, res) {
       `INSERT INTO students
        (user_id, full_name, nick_name, student_number, birth_place, birth_date,
         gender, religion, child_order, parent_name, parent_address, parent_phone)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
       [
         userId,
         data.full_name,
@@ -143,7 +143,7 @@ export async function createOrUpdateStudent(req, res) {
       ]
     );
     if (classId !== undefined) {
-      await pool.query("UPDATE users SET class_id = ? WHERE id = ?", [
+      await pool.query("UPDATE users SET class_id = $1 WHERE id = $2", [
         classId ? Number(classId) : null,
         userId
       ]);

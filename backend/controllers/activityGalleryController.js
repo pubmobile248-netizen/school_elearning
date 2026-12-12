@@ -21,7 +21,7 @@ export async function createGalleryItem(req, res) {
     }
     const pool = getPool();
     const [result] = await pool.query(
-      "INSERT INTO activity_gallery (title, description, image_url, is_published, sort_order) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO activity_gallery (title, description, image_url, is_published, sort_order) VALUES ($1, $2, $3, $4, $5) RETURNING id",
       [
         title || "",
         description || "",
@@ -44,7 +44,7 @@ export async function updateGalleryItem(req, res) {
     const pool = getPool();
 
     const [rows] = await pool.query(
-      "SELECT * FROM activity_gallery WHERE id = ? LIMIT 1",
+      "SELECT * FROM activity_gallery WHERE id = $1 LIMIT 1",
       [id]
     );
     if (!rows[0]) {
@@ -66,7 +66,7 @@ export async function updateGalleryItem(req, res) {
       sortOrder !== undefined ? Number(sortOrder) : prev.sort_order;
 
     await pool.query(
-      "UPDATE activity_gallery SET title = ?, description = ?, image_url = ?, is_published = ?, sort_order = ? WHERE id = ?",
+      "UPDATE activity_gallery SET title = $1, description = $2, image_url = $3, is_published = $4, sort_order = $5 WHERE id = $6",
       [
         nextTitle,
         nextDescription,
@@ -87,7 +87,7 @@ export async function deleteGalleryItem(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    await pool.query("DELETE FROM activity_gallery WHERE id = ?", [id]);
+    await pool.query("DELETE FROM activity_gallery WHERE id = $1", [id]);
     return res.json({ message: "Gallery item deleted" });
   } catch {
     return res.status(500).json({ message: "Failed to delete gallery item" });

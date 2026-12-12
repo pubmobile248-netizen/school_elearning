@@ -45,7 +45,7 @@ export async function createAssignment(req, res) {
     const groupKey = b.groupKey ?? b.group_key ?? null;
     const pool = getPool();
     const [result] = await pool.query(
-      "INSERT INTO assignments (title, description, class_id, subject_id, type, start_date, due_date, teacher_id, file_path, content_html, duration_minutes, pass_score, group_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO assignments (title, description, class_id, subject_id, type, start_date, due_date, teacher_id, file_path, content_html, duration_minutes, pass_score, group_key) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
       [
         title,
         description,
@@ -73,16 +73,16 @@ export async function deleteAssignment(req, res) {
     const { id } = req.params;
     const pool = getPool();
     const [rows] = await pool.query(
-      "SELECT id, teacher_id FROM assignments WHERE id = ? LIMIT 1",
+      "SELECT id, teacher_id FROM assignments WHERE id = $1 LIMIT 1",
       [id]
     );
     const asg = rows[0];
     if (!asg || asg.teacher_id !== req.user.id) {
       return res.status(404).json({ message: "Assignment not found" });
     }
-    await pool.query("DELETE FROM answers WHERE assignment_id = ?", [id]);
-    await pool.query("DELETE FROM questions WHERE assignment_id = ?", [id]);
-    await pool.query("DELETE FROM assignments WHERE id = ?", [id]);
+    await pool.query("DELETE FROM answers WHERE assignment_id = $1", [id]);
+    await pool.query("DELETE FROM questions WHERE assignment_id = $1", [id]);
+    await pool.query("DELETE FROM assignments WHERE id = $1", [id]);
     return res.json({ message: "Assignment deleted" });
   } catch (err) {
     return res.status(500).json({ message: "Failed to delete assignment" });
@@ -95,7 +95,7 @@ export async function updateAssignment(req, res) {
     const b = req.body || {};
     const pool = getPool();
     const [rows] = await pool.query(
-      "SELECT * FROM assignments WHERE id = ? LIMIT 1",
+      "SELECT * FROM assignments WHERE id = $1 LIMIT 1",
       [id]
     );
     const prev = rows[0];
@@ -131,17 +131,17 @@ export async function updateAssignment(req, res) {
     const updateOne = async (assignId) =>
       pool.query(
       `UPDATE assignments
-       SET title = ?,
-           description = ?,
-           subject_id = ?,
-           type = ?,
-           start_date = ?,
-           due_date = ?,
-           file_path = ?,
-           content_html = ?,
-           duration_minutes = ?,
-           pass_score = ?
-       WHERE id = ?`,
+       SET title = $1,
+           description = $2,
+           subject_id = $3,
+           type = $4,
+           start_date = $5,
+           due_date = $6,
+           file_path = $7,
+           content_html = $8,
+           duration_minutes = $9,
+           pass_score = $10
+       WHERE id = $11`,
       [
         title,
         description,
@@ -158,7 +158,7 @@ export async function updateAssignment(req, res) {
     );
     if (applyToGroup && prev.group_key) {
       const [others] = await pool.query(
-        "SELECT id FROM assignments WHERE group_key = ? AND teacher_id = ?",
+        "SELECT id FROM assignments WHERE group_key = $1 AND teacher_id = $2",
         [prev.group_key, req.user.id]
       );
       for (const row of others) {
@@ -178,7 +178,7 @@ export async function listAssignments(req, res) {
     const pool = getPool();
     if (req.user && req.user.role === "Murid" && req.user.classId) {
       const [rows] = await pool.query(
-        "SELECT a.*, c.name AS class_name, s.name AS subject_name FROM assignments a JOIN classes c ON a.class_id = c.id JOIN subjects s ON a.subject_id = s.id WHERE a.class_id = ?",
+        "SELECT a.*, c.name AS class_name, s.name AS subject_name FROM assignments a JOIN classes c ON a.class_id = c.id JOIN subjects s ON a.subject_id = s.id WHERE a.class_id = $1",
         [req.user.classId]
       );
       return res.json(rows);
@@ -195,7 +195,7 @@ export async function listAssignments(req, res) {
          JOIN classes c ON a.class_id = c.id
          JOIN subjects s ON a.subject_id = s.id
          LEFT JOIN assignment_teacher_views v
-           ON v.assignment_id = a.id AND v.teacher_id = ?`;
+           ON v.assignment_id = a.id AND v.teacher_id = $1`;
       params = [req.user.id];
     }
     const [rows] = await pool.query(sql, params);
@@ -225,7 +225,7 @@ export async function createQuestion(req, res) {
     await pool.query(
       `INSERT INTO questions
        (assignment_id, question_text, type, option_a, option_b, option_c, option_d, correct_option, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
         assignmentId,
         questionText,
@@ -249,7 +249,7 @@ export async function listQuestions(req, res) {
     const { assignmentId } = req.params;
     const pool = getPool();
     const [rows] = await pool.query(
-      "SELECT * FROM questions WHERE assignment_id = ? ORDER BY sort_order ASC, id ASC",
+      "SELECT * FROM questions WHERE assignment_id = $1 ORDER BY sort_order ASC, id ASC",
       [assignmentId]
     );
     return res.json(rows);
@@ -272,7 +272,7 @@ export async function updateQuestion(req, res) {
       sortOrder
     } = req.body;
     const pool = getPool();
-    const [rows] = await pool.query("SELECT * FROM questions WHERE id = ? LIMIT 1", [id]);
+    const [rows] = await pool.query("SELECT * FROM questions WHERE id = $1 LIMIT 1", [id]);
     if (!rows[0]) {
       return res.status(404).json({ message: "Question not found" });
     }
@@ -287,8 +287,8 @@ export async function updateQuestion(req, res) {
     const nextSort = sortOrder !== undefined ? Number(sortOrder) : prev.sort_order;
     await pool.query(
       `UPDATE questions
-       SET question_text = ?, type = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?, correct_option = ?, sort_order = ?
-       WHERE id = ?`,
+       SET question_text = $1, type = $2, option_a = $3, option_b = $4, option_c = $5, option_d = $6, correct_option = $7, sort_order = $8
+       WHERE id = $9`,
       [nextText, nextType, nextA, nextB, nextC, nextD, nextKey, nextSort, id]
     );
     return res.json({ message: "Question updated" });
@@ -301,7 +301,7 @@ export async function deleteQuestion(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    await pool.query("DELETE FROM questions WHERE id = ?", [id]);
+    await pool.query("DELETE FROM questions WHERE id = $1", [id]);
     return res.json({ message: "Question deleted" });
   } catch (err) {
     return res.status(500).json({ message: "Failed to delete question" });
@@ -319,19 +319,19 @@ export async function createAnswer(req, res) {
     // compute correctness for multiple choice
     let isCorrect = null;
     if (selectedOption) {
-      const [qs] = await pool.query("SELECT type, correct_option FROM questions WHERE id = ? LIMIT 1", [questionId]);
+      const [qs] = await pool.query("SELECT type, correct_option FROM questions WHERE id = $1 LIMIT 1", [questionId]);
       const q = qs[0];
       if (q && q.type === "multiple_choice" && q.correct_option) {
         isCorrect = q.correct_option === selectedOption ? 1 : 0;
       }
     }
     await pool.query(
-      "DELETE FROM answers WHERE assignment_id = ? AND question_id = ? AND student_id = ?",
+      "DELETE FROM answers WHERE assignment_id = $1 AND question_id = $2 AND student_id = $3",
       [assignmentId, questionId, req.user.id]
     );
     await pool.query(
       `INSERT INTO answers (assignment_id, question_id, student_id, answer_text, selected_option, is_correct)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6)`,
       [
         assignmentId,
         questionId,
@@ -373,7 +373,7 @@ export async function listAnswers(req, res) {
        JOIN classes c ON asg.class_id = c.id
        JOIN subjects s ON asg.subject_id = s.id
        LEFT JOIN students st ON st.user_id = u.id
-       WHERE a.assignment_id = ?
+       WHERE a.assignment_id = $1
        ORDER BY a.created_at DESC, a.id DESC`,
       [assignmentId]
     );
@@ -389,19 +389,19 @@ export async function getStudentResult(req, res) {
     const studentId = req.user.id;
     const pool = getPool();
     const [[asg]] = await pool.query(
-      "SELECT id, teacher_id FROM assignments WHERE id = ? LIMIT 1",
+      "SELECT id, teacher_id FROM assignments WHERE id = $1 LIMIT 1",
       [assignmentId]
     );
     if (!asg) {
       return res.status(404).json({ message: "Assignment not found" });
     }
     const [[answerMeta]] = await pool.query(
-      "SELECT COUNT(*) AS cnt FROM answers WHERE assignment_id = ? AND student_id = ?",
+      "SELECT COUNT(*) AS cnt FROM answers WHERE assignment_id = $1 AND student_id = $2",
       [assignmentId, studentId]
     );
     const attempted = answerMeta?.cnt ? Number(answerMeta.cnt) > 0 : false;
     const [[meta]] = await pool.query(
-      "SELECT COUNT(*) AS total, MAX(pass_score) AS pass_score FROM questions q JOIN assignments a ON q.assignment_id = a.id WHERE q.assignment_id = ?",
+      "SELECT COUNT(*) AS total, MAX(pass_score) AS pass_score FROM questions q JOIN assignments a ON q.assignment_id = a.id WHERE q.assignment_id = $1",
       [assignmentId]
     );
     const total = meta?.total ? Number(meta.total) : 0;
@@ -410,19 +410,19 @@ export async function getStudentResult(req, res) {
       `SELECT COUNT(*) AS correct
        FROM answers a
        JOIN questions q ON a.question_id = q.id
-       WHERE a.assignment_id = ? AND a.student_id = ? AND q.type = 'multiple_choice' AND a.is_correct = 1`,
+       WHERE a.assignment_id = $1 AND a.student_id = $2 AND q.type = 'multiple_choice' AND a.is_correct = 1`,
       [assignmentId, studentId]
     );
     const correct = correctRow?.correct ? Number(correctRow.correct) : 0;
     const score = total > 0 ? (100 / total) * correct : 0;
     const pass = passScore !== null ? score >= passScore : null;
     await pool.query(
-      "DELETE FROM grades WHERE assignment_id = ? AND student_id = ?",
+      "DELETE FROM grades WHERE assignment_id = $1 AND student_id = $2",
       [assignmentId, studentId]
     );
     await pool.query(
       `INSERT INTO grades (assignment_id, student_id, score, graded_by)
-       VALUES (?, ?, ?, ?)
+       VALUES ($1, $2, $3, $4)
        `,
       [assignmentId, studentId, score, asg.teacher_id || null]
     );
@@ -438,7 +438,7 @@ export async function markViewed(req, res) {
     const teacherId = req.user.id;
     const pool = getPool();
     await pool.query(
-      "INSERT IGNORE INTO assignment_teacher_views (assignment_id, teacher_id) VALUES (?, ?)",
+      "INSERT INTO assignment_teacher_views (assignment_id, teacher_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
       [assignmentId, teacherId]
     );
     return res.json({ message: "Viewed marked" });
@@ -451,7 +451,7 @@ export async function getGroupAssignments(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    const [rows] = await pool.query("SELECT * FROM assignments WHERE id = ? LIMIT 1", [id]);
+    const [rows] = await pool.query("SELECT * FROM assignments WHERE id = $1 LIMIT 1", [id]);
     const base = rows[0];
     if (!base || base.teacher_id !== req.user.id) {
       return res.status(404).json({ message: "Assignment not found" });
@@ -464,7 +464,7 @@ export async function getGroupAssignments(req, res) {
       `SELECT a.id, a.class_id, c.name AS class_name
        FROM assignments a
        JOIN classes c ON a.class_id = c.id
-       WHERE a.group_key = ? AND a.teacher_id = ?`,
+       WHERE a.group_key = $1 AND a.teacher_id = $2`,
       [key, req.user.id]
     );
     return res.json(grp);
@@ -481,7 +481,7 @@ export async function updateGroupClasses(req, res) {
       ? classIds.map((x) => Number(x)).filter(Boolean)
       : [];
     const pool = getPool();
-    const [rows] = await pool.query("SELECT * FROM assignments WHERE id = ? LIMIT 1", [id]);
+    const [rows] = await pool.query("SELECT * FROM assignments WHERE id = $1 LIMIT 1", [id]);
     const base = rows[0];
     if (!base || base.teacher_id !== req.user.id) {
       return res.status(404).json({ message: "Assignment not found" });
@@ -489,10 +489,10 @@ export async function updateGroupClasses(req, res) {
     let key = base.group_key;
     if (!key) {
       key = `g${base.id}`;
-      await pool.query("UPDATE assignments SET group_key = ? WHERE id = ?", [key, base.id]);
+      await pool.query("UPDATE assignments SET group_key = $1 WHERE id = $2", [key, base.id]);
     }
     const [current] = await pool.query(
-      "SELECT * FROM assignments WHERE group_key = ? AND teacher_id = ?",
+      "SELECT * FROM assignments WHERE group_key = $1 AND teacher_id = $2",
       [key, req.user.id]
     );
     const currentByClass = new Map(current.map((a) => [a.class_id, a]));
@@ -504,7 +504,7 @@ export async function updateGroupClasses(req, res) {
         const [ins] = await pool.query(
           `INSERT INTO assignments
            (title, description, class_id, subject_id, type, start_date, due_date, teacher_id, file_path, content_html, duration_minutes, pass_score, group_key)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
           [
             base.title,
             base.description,
@@ -524,14 +524,14 @@ export async function updateGroupClasses(req, res) {
         // copy questions
         const newId = ins.insertId;
         const [qs] = await pool.query(
-          "SELECT question_text, type, option_a, option_b, option_c, option_d, correct_option, sort_order FROM questions WHERE assignment_id = ? ORDER BY sort_order, id",
+          "SELECT question_text, type, option_a, option_b, option_c, option_d, correct_option, sort_order FROM questions WHERE assignment_id = $1 ORDER BY sort_order, id",
           [base.id]
         );
         for (const q of qs) {
           await pool.query(
             `INSERT INTO questions
              (assignment_id, question_text, type, option_a, option_b, option_c, option_d, correct_option, sort_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
             [
               newId,
               q.question_text,
@@ -550,9 +550,9 @@ export async function updateGroupClasses(req, res) {
     // remove classes not in target
     for (const [cid, a] of currentByClass.entries()) {
       if (!targetIds.includes(cid)) {
-        await pool.query("DELETE FROM answers WHERE assignment_id = ?", [a.id]);
-        await pool.query("DELETE FROM questions WHERE assignment_id = ?", [a.id]);
-        await pool.query("DELETE FROM assignments WHERE id = ?", [a.id]);
+        await pool.query("DELETE FROM answers WHERE assignment_id = $1", [a.id]);
+        await pool.query("DELETE FROM questions WHERE assignment_id = $1", [a.id]);
+        await pool.query("DELETE FROM assignments WHERE id = $1", [a.id]);
       }
     }
     return res.json({ message: "Group classes updated" });
@@ -565,7 +565,7 @@ export async function syncQuestionsToGroup(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    const [rows] = await pool.query("SELECT * FROM assignments WHERE id = ? LIMIT 1", [id]);
+    const [rows] = await pool.query("SELECT * FROM assignments WHERE id = $1 LIMIT 1", [id]);
     const base = rows[0];
     if (!base || base.teacher_id !== req.user.id) {
       return res.status(404).json({ message: "Assignment not found" });
@@ -574,21 +574,21 @@ export async function syncQuestionsToGroup(req, res) {
       return res.json({ message: "No group; nothing to sync" });
     }
     const [targets] = await pool.query(
-      "SELECT id FROM assignments WHERE group_key = ? AND teacher_id = ? AND id <> ?",
+      "SELECT id FROM assignments WHERE group_key = $1 AND teacher_id = $2 AND id <> $3",
       [base.group_key, req.user.id, base.id]
     );
     const [qs] = await pool.query(
-      "SELECT question_text, type, option_a, option_b, option_c, option_d, correct_option, sort_order FROM questions WHERE assignment_id = ? ORDER BY sort_order, id",
+      "SELECT question_text, type, option_a, option_b, option_c, option_d, correct_option, sort_order FROM questions WHERE assignment_id = $1 ORDER BY sort_order, id",
       [base.id]
     );
     for (const t of targets) {
-      await pool.query("DELETE FROM answers WHERE assignment_id = ?", [t.id]);
-      await pool.query("DELETE FROM questions WHERE assignment_id = ?", [t.id]);
+      await pool.query("DELETE FROM answers WHERE assignment_id = $1", [t.id]);
+      await pool.query("DELETE FROM questions WHERE assignment_id = $1", [t.id]);
       for (const q of qs) {
         await pool.query(
           `INSERT INTO questions
            (assignment_id, question_text, type, option_a, option_b, option_c, option_d, correct_option, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
           [
             t.id,
             q.question_text,

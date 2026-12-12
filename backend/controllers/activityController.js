@@ -24,7 +24,7 @@ export async function createActivity(req, res) {
     const coverUrl = coverFile ? `uploads/${coverFile.filename}` : null;
     const pool = getPool();
     const [result] = await pool.query(
-      "INSERT INTO activities (title, description, image_url, cover_url, date, is_published) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO activities (title, description, image_url, cover_url, date, is_published) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
       [
         title,
         description || "",
@@ -51,7 +51,7 @@ export async function updateActivity(req, res) {
     const pool = getPool();
 
     const [rows] = await pool.query(
-      "SELECT * FROM activities WHERE id = ? LIMIT 1",
+      "SELECT * FROM activities WHERE id = $1 LIMIT 1",
       [id]
     );
     if (!rows[0]) {
@@ -73,7 +73,7 @@ export async function updateActivity(req, res) {
         : prev.is_published;
 
     await pool.query(
-      "UPDATE activities SET title = ?, description = ?, image_url = ?, cover_url = ?, date = ?, is_published = ? WHERE id = ?",
+      "UPDATE activities SET title = $1, description = $2, image_url = $3, cover_url = $4, date = $5, is_published = $6 WHERE id = $7",
       [
         nextTitle,
         nextDescription,
@@ -95,7 +95,7 @@ export async function deleteActivity(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    await pool.query("DELETE FROM activities WHERE id = ?", [id]);
+    await pool.query("DELETE FROM activities WHERE id = $1", [id]);
     return res.json({ message: "Activity deleted" });
   } catch (err) {
     return res.status(500).json({ message: "Failed to delete activity" });

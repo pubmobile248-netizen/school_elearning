@@ -7,7 +7,7 @@ export async function listClasses(req, res) {
     let sql = "SELECT * FROM classes";
     const params = [];
     if (level) {
-      sql += " WHERE grade_level = ?";
+      sql += " WHERE grade_level = $1";
       params.push(level);
     }
     sql += " ORDER BY name ASC";
@@ -26,7 +26,7 @@ export async function createClass(req, res) {
     }
     const pool = getPool();
     const [result] = await pool.query(
-      "INSERT INTO classes (name, grade_level, description) VALUES (?, ?, ?)",
+      "INSERT INTO classes (name, grade_level, description) VALUES ($1, $2, $3) RETURNING id",
       [name, gradeLevel, description || null]
     );
     return res.status(201).json({ id: result.insertId });
@@ -41,7 +41,7 @@ export async function updateClass(req, res) {
     const { name, gradeLevel, description } = req.body;
     const pool = getPool();
     const [rows] = await pool.query(
-      "SELECT * FROM classes WHERE id = ? LIMIT 1",
+      "SELECT * FROM classes WHERE id = $1 LIMIT 1",
       [id]
     );
     if (!rows[0]) {
@@ -57,7 +57,7 @@ export async function updateClass(req, res) {
     const nextDescription =
       description !== undefined ? description : prev.description;
     await pool.query(
-      "UPDATE classes SET name = ?, grade_level = ?, description = ? WHERE id = ?",
+      "UPDATE classes SET name = $1, grade_level = $2, description = $3 WHERE id = $4",
       [nextName, nextLevel, nextDescription, id]
     );
     return res.json({ message: "Class updated" });
@@ -70,7 +70,7 @@ export async function deleteClass(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    await pool.query("DELETE FROM classes WHERE id = ?", [id]);
+    await pool.query("DELETE FROM classes WHERE id = $1", [id]);
     return res.json({ message: "Class deleted" });
   } catch {
     return res.status(500).json({ message: "Failed to delete class" });

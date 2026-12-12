@@ -49,24 +49,6 @@ export async function updateSettings(req, res) {
     else if (mime.startsWith("video/")) extraType = "video";
     else if (extraUrl) extraType = "file";
     const pool = getPool();
-    try {
-      const [cols] = await pool.query("SHOW COLUMNS FROM settings");
-      const names = new Set((cols || []).map((c) => c.Field));
-      const missing = [];
-      if (!names.has("profile_extra_title"))
-        missing.push("ADD COLUMN profile_extra_title VARCHAR(255) NULL");
-      if (!names.has("profile_extra_content"))
-        missing.push("ADD COLUMN profile_extra_content TEXT NULL");
-      if (!names.has("dashboard_bg_url"))
-        missing.push("ADD COLUMN dashboard_bg_url VARCHAR(255) NULL");
-      if (!names.has("profile_extra_media_url"))
-        missing.push("ADD COLUMN profile_extra_media_url VARCHAR(255) NULL");
-      if (!names.has("profile_extra_media_type"))
-        missing.push("ADD COLUMN profile_extra_media_type VARCHAR(50) NULL");
-      if (missing.length > 0) {
-        await pool.query(`ALTER TABLE settings ${missing.join(", ")}`);
-      }
-    } catch {}
     const [rows] = await pool.query(
       "SELECT * FROM settings ORDER BY id ASC LIMIT 1"
     );
@@ -80,7 +62,7 @@ export async function updateSettings(req, res) {
             profile_feature_1, profile_feature_2, profile_feature_3, profile_feature_4,
             profile_extra_title, profile_extra_content,
             profile_extra_media_url, profile_extra_media_type)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
         [
           schoolName || "",
           schoolTagline || "",
@@ -152,21 +134,21 @@ export async function updateSettings(req, res) {
 
     await pool.query(
       `UPDATE settings
-       SET school_name = ?,
-           school_tagline = ?,
-           logo_url = ?,
-           dashboard_bg_url = ?,
-           profile_title = ?,
-           profile_description = ?,
-           profile_feature_1 = ?,
-           profile_feature_2 = ?,
-           profile_feature_3 = ?,
-           profile_feature_4 = ?,
-           profile_extra_title = ?,
-           profile_extra_content = ?,
-           profile_extra_media_url = ?,
-           profile_extra_media_type = ?
-       WHERE id = ?`,
+       SET school_name = $1,
+           school_tagline = $2,
+           logo_url = $3,
+           dashboard_bg_url = $4,
+           profile_title = $5,
+           profile_description = $6,
+           profile_feature_1 = $7,
+           profile_feature_2 = $8,
+           profile_feature_3 = $9,
+           profile_feature_4 = $10,
+           profile_extra_title = $11,
+           profile_extra_content = $12,
+           profile_extra_media_url = $13,
+           profile_extra_media_type = $14
+       WHERE id = $15`,
       [
         nextName,
         nextTagline,

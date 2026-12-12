@@ -21,7 +21,7 @@ export async function createHeroImage(req, res) {
     }
     const pool = getPool();
     const [result] = await pool.query(
-      "INSERT INTO hero_images (title, subtitle, image_url, is_active, sort_order, duration_seconds) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO hero_images (title, subtitle, image_url, is_active, sort_order, duration_seconds) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
       [
         title || "",
         subtitle || "",
@@ -47,7 +47,7 @@ export async function updateHeroImage(req, res) {
     const pool = getPool();
 
     const [rows] = await pool.query(
-      "SELECT * FROM hero_images WHERE id = ? LIMIT 1",
+      "SELECT * FROM hero_images WHERE id = $1 LIMIT 1",
       [id]
     );
     if (!rows[0]) {
@@ -68,7 +68,7 @@ export async function updateHeroImage(req, res) {
         : prev.duration_seconds;
 
     await pool.query(
-      "UPDATE hero_images SET title = ?, subtitle = ?, image_url = ?, is_active = ?, sort_order = ?, duration_seconds = ? WHERE id = ?",
+      "UPDATE hero_images SET title = $1, subtitle = $2, image_url = $3, is_active = $4, sort_order = $5, duration_seconds = $6 WHERE id = $7",
       [
         nextTitle,
         nextSubtitle,
@@ -92,7 +92,7 @@ export async function deleteHeroImage(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    await pool.query("DELETE FROM hero_images WHERE id = ?", [id]);
+    await pool.query("DELETE FROM hero_images WHERE id = $1", [id]);
     return res.json({ message: "Hero image deleted" });
   } catch (err) {
     return res

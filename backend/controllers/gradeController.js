@@ -5,7 +5,7 @@ export async function getGradesByStudent(req, res) {
     const { studentId } = req.params;
     const pool = getPool();
     const [rows] = await pool.query(
-      "SELECT g.*, a.title AS assignment_title, s.id AS subject_id, s.name AS subject_name FROM grades g JOIN assignments a ON g.assignment_id = a.id JOIN subjects s ON a.subject_id = s.id WHERE g.student_id = ?",
+      "SELECT g.*, a.title AS assignment_title, s.id AS subject_id, s.name AS subject_name FROM grades g JOIN assignments a ON g.assignment_id = a.id JOIN subjects s ON a.subject_id = s.id WHERE g.student_id = $1",
       [studentId]
     );
     return res.json(rows);
@@ -37,7 +37,7 @@ export async function getReportByClass(req, res) {
        LEFT JOIN grades g ON g.student_id = u.id
        LEFT JOIN assignments a ON g.assignment_id = a.id
        LEFT JOIN subjects s ON a.subject_id = s.id
-       WHERE u.class_id = ?
+       WHERE u.class_id = $1
        ORDER BY u.name ASC, s.name ASC, a.title ASC`,
       [classId]
     );

@@ -410,7 +410,7 @@ export async function importUsersExcelController(req, res) {
           // Pastikan NIS tidak duplikat
           if (studentNumber) {
             const [dup] = await pool.query(
-              "SELECT id FROM students WHERE student_number = ? LIMIT 1",
+              "SELECT id FROM students WHERE student_number = $1 LIMIT 1",
               [studentNumber]
             );
             if (dup[0]) {
@@ -422,7 +422,7 @@ export async function importUsersExcelController(req, res) {
             `INSERT INTO students
              (user_id, full_name, nick_name, student_number, birth_place, birth_date,
               gender, religion, child_order, parent_name, parent_address, parent_phone)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
             [
               userId,
               fullNameStudent || name,
@@ -441,7 +441,7 @@ export async function importUsersExcelController(req, res) {
 
           // Sinkronkan class_id di tabel users jika ada kelas
           if (classId !== null && classId !== undefined) {
-            await pool.query("UPDATE users SET class_id = ? WHERE id = ?", [
+            await pool.query("UPDATE users SET class_id = $1 WHERE id = $2", [
               classId ? Number(classId) : null,
               userId
             ]);
@@ -455,7 +455,7 @@ export async function importUsersExcelController(req, res) {
           // Pastikan NIP tidak duplikat
           if (employeeNumber) {
             const [dup] = await pool.query(
-              "SELECT id FROM teachers WHERE employee_number = ? LIMIT 1",
+              "SELECT id FROM teachers WHERE employee_number = $1 LIMIT 1",
               [employeeNumber]
             );
             if (dup[0]) {
@@ -469,7 +469,7 @@ export async function importUsersExcelController(req, res) {
             `INSERT INTO teachers
              (user_id, full_name, nick_name, employee_number, birth_place, birth_date, gender, religion,
               specialization, nationality, hobbies, last_school, achievements, address, phone_number, photo_url)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
             [
               userId,
               fullNameTeacher || name,
@@ -503,7 +503,7 @@ export async function importUsersExcelController(req, res) {
         // hapus kembali agar data tidak menggantung
         if (userId) {
           try {
-            await pool.query("DELETE FROM users WHERE id = ?", [userId]);
+            await pool.query("DELETE FROM users WHERE id = $1", [userId]);
           } catch {
           }
         }

@@ -64,7 +64,7 @@ export async function createTeacher(req, res) {
       `SELECT u.id, u.name, r.name AS role
        FROM users u
        JOIN roles r ON u.role_id = r.id
-       WHERE u.id = ?
+       WHERE u.id = $1
        LIMIT 1`,
       [userId]
     );
@@ -82,7 +82,7 @@ export async function createTeacher(req, res) {
     const photoUrl = file ? `uploads/${file.filename}` : null;
 
     const [existing] = await pool.query(
-      "SELECT id FROM teachers WHERE user_id = ? LIMIT 1",
+      "SELECT id FROM teachers WHERE user_id = $1 LIMIT 1",
       [userId]
     );
     if (existing[0]) {
@@ -93,7 +93,7 @@ export async function createTeacher(req, res) {
 
     if (employeeNumber) {
       const [dup] = await pool.query(
-        "SELECT id FROM teachers WHERE employee_number = ? LIMIT 1",
+        "SELECT id FROM teachers WHERE employee_number = $1 LIMIT 1",
         [employeeNumber]
       );
       if (dup[0]) {
@@ -107,7 +107,7 @@ export async function createTeacher(req, res) {
       `INSERT INTO teachers
        (user_id, full_name, nick_name, employee_number, birth_place, birth_date, gender, religion,
         specialization, nationality, hobbies, last_school, achievements, address, phone_number, photo_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
       [
         userId,
         fullName || user.name,
@@ -157,7 +157,7 @@ export async function updateTeacher(req, res) {
     const pool = getPool();
 
     const [rows] = await pool.query(
-      "SELECT * FROM teachers WHERE id = ? LIMIT 1",
+      "SELECT * FROM teachers WHERE id = $1 LIMIT 1",
       [id]
     );
     if (!rows[0]) {
@@ -197,7 +197,7 @@ export async function updateTeacher(req, res) {
 
     if (nextEmp) {
       const [dup] = await pool.query(
-        "SELECT id FROM teachers WHERE employee_number = ? AND id <> ? LIMIT 1",
+        "SELECT id FROM teachers WHERE employee_number = $1 AND id <> $2 LIMIT 1",
         [nextEmp, id]
       );
       if (dup[0]) {
@@ -209,22 +209,22 @@ export async function updateTeacher(req, res) {
 
     await pool.query(
       `UPDATE teachers
-       SET full_name = ?,
-           nick_name = ?,
-           employee_number = ?,
-           birth_place = ?,
-           birth_date = ?,
-           gender = ?,
-           religion = ?,
-           specialization = ?,
-           nationality = ?,
-           hobbies = ?,
-           last_school = ?,
-           achievements = ?,
-           address = ?,
-           phone_number = ?,
-           photo_url = ?
-       WHERE id = ?`,
+       SET full_name = $1,
+           nick_name = $2,
+           employee_number = $3,
+           birth_place = $4,
+           birth_date = $5,
+           gender = $6,
+           religion = $7,
+           specialization = $8,
+           nationality = $9,
+           hobbies = $10,
+           last_school = $11,
+           achievements = $12,
+           address = $13,
+           phone_number = $14,
+           photo_url = $15
+       WHERE id = $16`,
       [
         nextFullName,
         nextNick,
@@ -255,7 +255,7 @@ export async function deleteTeacher(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    await pool.query("DELETE FROM teachers WHERE id = ?", [id]);
+    await pool.query("DELETE FROM teachers WHERE id = $1", [id]);
     return res.json({ message: "Teacher deleted" });
   } catch {
     return res.status(500).json({ message: "Failed to delete teacher" });

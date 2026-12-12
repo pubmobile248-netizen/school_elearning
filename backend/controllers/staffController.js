@@ -24,7 +24,7 @@ export async function createStaff(req, res) {
     const photoUrl = file ? `uploads/${file.filename}` : null;
     const pool = getPool();
     const [result] = await pool.query(
-      "INSERT INTO staff (name, position, photo_url, sort_order) VALUES (?, ?, ?, ?)",
+      "INSERT INTO staff (name, position, photo_url, sort_order) VALUES ($1, $2, $3, $4) RETURNING id",
       [name, position, photoUrl, sortOrder ? Number(sortOrder) : 0]
     );
     return res.status(201).json({ id: result.insertId });
@@ -42,7 +42,7 @@ export async function updateStaff(req, res) {
     const pool = getPool();
 
     const [rows] = await pool.query(
-      "SELECT * FROM staff WHERE id = ? LIMIT 1",
+      "SELECT * FROM staff WHERE id = $1 LIMIT 1",
       [id]
     );
     if (!rows[0]) {
@@ -62,7 +62,7 @@ export async function updateStaff(req, res) {
         : prev.sort_order;
 
     await pool.query(
-      "UPDATE staff SET name = ?, position = ?, photo_url = ?, sort_order = ? WHERE id = ?",
+      "UPDATE staff SET name = $1, position = $2, photo_url = $3, sort_order = $4 WHERE id = $5",
       [nextName, nextPosition, nextPhoto, nextSortOrder, id]
     );
 
@@ -76,7 +76,7 @@ export async function deleteStaff(req, res) {
   try {
     const { id } = req.params;
     const pool = getPool();
-    await pool.query("DELETE FROM staff WHERE id = ?", [id]);
+    await pool.query("DELETE FROM staff WHERE id = $1", [id]);
     return res.json({ message: "Staff deleted" });
   } catch {
     return res.status(500).json({ message: "Failed to delete staff" });
