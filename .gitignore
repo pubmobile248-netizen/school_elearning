@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment variables (jangan commit secrets)
+.env
+backend/.env
+frontend/.env
+
+# Build output
+frontend/dist/
+
+# Catatan: backend/uploads SENGAJA di-track agar file ter-upload
+# ikut ter-deploy ke Render (bertindak sebagai backup antar-redeploy)
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
